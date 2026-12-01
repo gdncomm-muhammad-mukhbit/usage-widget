@@ -12,7 +12,21 @@ weekly usage limits, with when each one resets.
 - Bars turn green under 50%, orange from 50% to 80%, red above 80%.
 - Drag it anywhere. Let go near the bottom and it drops onto the Dock line; near a screen edge and
   it snaps to that edge.
+- On the Dock line it fills the space up to the Dock, keeping the edge away from the Dock fixed.
+  When the Dock grows into that space, it shrinks in steps (animated):
+
+  | Width | Shows |
+  |---|---|
+  | 210 and up | Name, bar, percentage, reset time |
+  | 146 to 209 | Name, bar, percentage |
+  | 110 to 145 | Name, bar |
+  | Below 110 | Square icon: outer ring 5-hour, inner ring weekly |
+
+- Click a shrunk widget to see the full version. It shrinks back once the pointer leaves.
 - Right-click → **Quit Usage Widget**.
+
+Reading the Dock's edges needs the **Accessibility** permission. Without it, the widget stays at
+its standard 240pt width.
 
 There are two parts:
 
@@ -44,6 +58,13 @@ Needs the Xcode command line tools (`swiftc`).
 ./install.sh
 ```
 
+On first launch macOS asks for the Accessibility permission. Turn on **UsageWidget** in System
+Settings → Privacy & Security → Accessibility.
+
+Each rebuild is ad-hoc signed, so macOS treats it as a new app and the permission stops working.
+After running `install.sh` again, remove UsageWidget from the Accessibility list with **−**, add
+`~/Applications/UsageWidget.app` again with **+** (or drag it in from Finder), and turn it on.
+
 To start it at login, add `~/Applications/UsageWidget.app` to System Settings → General →
 Login Items.
 
@@ -65,18 +86,21 @@ Constants at the top of `UsageWidget.swift`:
 
 | Constant | Default | What it changes |
 |---|---|---|
-| `widgetWidth` | 240 | Widget width |
+| `widgetWidth` | 240 | Standard width (off the Dock line, or without Accessibility) |
 | `dockBottomGap` | 5 | Gap below the widget, and from a screen edge when snapped |
 | `dockTopGap` | 1 | Gap above the widget, inside the Dock's space |
+| `dockSideGap` | 8 | Gap kept from the Dock's side (about 5pt on screen) |
 | `snapDistance` | 40 | How close to the bottom or an edge it has to be to snap |
+| `minBar` | 40 | Shortest bar before the next item is hidden; sets the step widths |
 
 The two gaps were measured against the Dock at icon size 39. Another Dock size may need different
 values.
 
 ## Snapshot
 
-Renders the widget to a PNG without opening a window (no glass background):
+Renders the widget to a PNG without opening a window (no glass background). The last argument is
+an optional width, to check each step:
 
 ```bash
-~/Applications/UsageWidget.app/Contents/MacOS/UsageWidget --snapshot out.png ~/.claude/usage-widget/usage.json
+~/Applications/UsageWidget.app/Contents/MacOS/UsageWidget --snapshot out.png ~/.claude/usage-widget/usage.json 240
 ```

@@ -1,0 +1,67 @@
+mod/hooks/register.ts
+  s_518cff0a30c127::t_3c3e736615e481 1-26
+.claude-plugin/marketplace.json
+  s_518cff0a30c127::t_8bb2c09990a5fa 1-5
+install.sh
+  s_518cff0a30c127::t_71d68e70b2614b 1-28
+README.md
+  s_518cff0a30c127::t_3d9833818eddd7 1-82
+.gitignore
+  s_518cff0a30c127::t_6507d492b79a7e 1-3
+mod/.claude-plugin/plugin.json
+  s_518cff0a30c127::t_4a1458e2d2a9e6 1
+UsageWidget.swift
+  s_518cff0a30c127::t_33d3ee7954ac5c 82
+  s_518cff0a30c127::t_80d64b1f789683 214,217-221
+  s_518cff0a30c127::t_6b28a355cba741 4-8
+  s_518cff0a30c127::t_5ec8cfd71a3b9e 188-191
+  s_518cff0a30c127::t_e42d2b110b29cf 68
+  s_518cff0a30c127::t_42fa90aefe0f9f 138
+  s_518cff0a30c127::t_baa671e221e7d9 116
+  s_518cff0a30c127::t_b77ea638603513 215-216
+  s_518cff0a30c127::t_9cc985395014aa 158
+  s_518cff0a30c127::t_1d3c04e91e4e38 115
+  s_518cff0a30c127::t_10b3fff1138c98 135
+  s_518cff0a30c127::t_8b4eb4460317ec 85
+  s_518cff0a30c127::t_ce483f9d0d473f 105,107
+  s_518cff0a30c127::t_85055c0b6cd409 160,165,186,192,196-204,209
+  s_518cff0a30c127::t_efc73c3a38c132 1-3,13-66,86,89-94,97-101,103-104,106,108-114,117-124,126,145-149,152-157,159,161,194-195,205-207,210-213,222-230
+  s_518cff0a30c127::t_37ed21c71aae71 162-164,166,184-185,193,208
+  s_518cff0a30c127::t_e24082770a9c64 69-71,74,79-81,83-84,87-88,96
+  s_518cff0a30c127::t_737d0dfa18f347 139,141,143-144,150-151
+  s_518cff0a30c127::t_d870baaceebc5e 140,142
+  s_518cff0a30c127::t_13183f59d8e8a3 175-181,183,187
+  s_518cff0a30c127::t_64877b6c4abc67 127,134
+  s_518cff0a30c127::t_1ea36c3ac4509a 9
+  s_518cff0a30c127::t_a67245d90f8094 75
+  s_518cff0a30c127::t_7397a5f9140e25 72-73,76-78
+  s_518cff0a30c127::t_3b37cf7d9f0651 102
+  s_518cff0a30c127::t_58bf18cdd5c144 95
+  s_518cff0a30c127::t_e725c0c4bec751 67
+  s_518cff0a30c127::t_16bfe23be7bb59 182
+  s_518cff0a30c127::t_87850068d03033 167-174
+  s_518cff0a30c127::t_045882c208264f 10-12
+  s_518cff0a30c127::t_489f6bdaed4b1d 125,128-133,136-137
+mod/hooks/hooks.json
+  s_518cff0a30c127::t_ec5085b640d3d7 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.1.23",
+  "base_commit_sha": "f60934717fd9e9157620f1852fb02a4607d4acaa",
+  "prompts": {
+    "518cff0a30c1274e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c346fe71-3696-425b-b6a6-134627f5aeaa",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Muhammad Naufal Mukhbit <muhammad.mukhbit@gdn-commerce.com>",
+      "messages": [],
+      "total_additions": 569,
+      "total_deletions": 193,
+      "accepted_lines": 0,
+      "overriden_lines": 0
+    }
+  }
+}

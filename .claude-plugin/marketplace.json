@@ -1,0 +1,5 @@
+{
+  "name": "usage-widget",
+  "owner": { "name": "muhammad.mukhbit" },
+  "plugins": [{ "name": "usage-probe", "source": "./mod" }]
+}

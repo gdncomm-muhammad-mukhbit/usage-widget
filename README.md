@@ -48,27 +48,77 @@ mod/                The usage-probe Claude Code plugin
 docs/               Screenshot used in this README
 ```
 
-## Setup
+## Install
 
-### Widget
+Needs:
 
-Needs the Xcode command line tools (`swiftc`).
+- macOS 26 or later (for the Liquid Glass background)
+- the Xcode command line tools: `xcode-select --install`
+- Claude Code signed in with a claude.ai subscription account (tested with a Team plan). The
+  limits come from that account.
+- read access to this repository, and a git login for github.com on your Mac (an SSH key, or
+  `gh auth login` then `gh auth setup-git`), since the repository is private
+
+### 1. Widget
 
 ```bash
-./install.sh
+git clone https://github.com/gdncomm-muhammad-mukhbit/usage-widget.git ~/claude-apps/usage-widget
 ```
+
+```bash
+~/claude-apps/usage-widget/install.sh
+```
+
+This builds the app into `~/Applications/UsageWidget.app` and opens it. You build it on your own
+Mac, so macOS doesn't block it as a downloaded app.
 
 On first launch macOS asks for the Accessibility permission. Turn on **UsageWidget** in System
 Settings → Privacy & Security → Accessibility.
 
-Each rebuild is ad-hoc signed, so macOS treats it as a new app and the permission stops working.
-After running `install.sh` again, remove UsageWidget from the Accessibility list with **−**, add
-`~/Applications/UsageWidget.app` again with **+** (or drag it in from Finder), and turn it on.
-
 To start it at login, add `~/Applications/UsageWidget.app` to System Settings → General →
 Login Items.
 
-### Mod
+### 2. Mod
+
+In a terminal:
+
+```bash
+claude plugin install usage-probe --marketplace gdncomm-muhammad-mukhbit/usage-widget
+```
+
+If it asks, answer `y` to add the marketplace and pick the user scope. In the Claude desktop app
+instead:
+click **+** next to the prompt box → **Plugins** → **Add marketplace** with
+`gdncomm-muhammad-mukhbit/usage-widget`, then **Add plugin**.
+
+The widget fills in once a Claude Code session starts. Sessions already open need
+`/reload-plugins` or a restart.
+
+## Updating
+
+Widget:
+
+```bash
+git -C ~/claude-apps/usage-widget pull
+```
+
+```bash
+~/claude-apps/usage-widget/install.sh
+```
+
+Each build is ad-hoc signed, so macOS treats it as a new app and the Accessibility permission
+stops working. Remove UsageWidget from the Accessibility list with **−**, add
+`~/Applications/UsageWidget.app` again with **+** (or drag it in from Finder), and turn it on.
+
+Mod:
+
+```bash
+claude plugin update usage-probe@usage-widget
+```
+
+## Developing the mod
+
+To run the mod straight from this folder instead of an installed copy:
 
 ```bash
 claude plugin marketplace add ~/claude-apps/usage-widget
@@ -78,7 +128,7 @@ claude plugin marketplace add ~/claude-apps/usage-widget
 claude plugin install usage-probe@usage-widget --scope user
 ```
 
-The mod is read straight from `mod/`, so after editing it run `/reload-plugins` in a session.
+It is then read from `mod/`, so after editing it run `/reload-plugins` in a session.
 
 ## Tuning
 

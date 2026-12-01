@@ -1,25 +1,24 @@
+README.md
+  s_518cff0a30c127::t_b11eec7cbf548d 61-67
+  s_518cff0a30c127::t_5d58b0ebc221ae 15-25,28-29
+  s_518cff0a30c127::t_02fe839c86c39e 89,92,94
+  s_518cff0a30c127::t_24b53da11b0be9 101-102,105
 UsageWidget.swift
-  s_518cff0a30c127::t_ea5f8655262d64 62-73,87-101,109,117
-  s_518cff0a30c127::t_916ec073dfee80 12,14,74-86,106,122-133,152-160,162-177,180-181,255-260,265-269,283,285,299-300,308-309,312,314,316-319,321-333,347,349,357,359-360
-  s_518cff0a30c127::t_95468f9be38fe9 206-229
-  s_518cff0a30c127::t_5013f84cf94f13 161,178
   s_518cff0a30c127::t_4d1449ad214562 191,195,197
-  s_518cff0a30c127::t_cc6bb3fd6d53ab 270-273,277,279-282,284,286,291,295-296,303-307,310-311
+  s_518cff0a30c127::t_95468f9be38fe9 206-229
   s_518cff0a30c127::t_487d79296077d0 239-242
+  s_518cff0a30c127::t_ea5f8655262d64 62-73,87-101,109,117
+  s_518cff0a30c127::t_cc6bb3fd6d53ab 270-273,277,279-282,284,286,291,295-296,303-307,310-311
+  s_518cff0a30c127::t_5013f84cf94f13 161,178
   s_518cff0a30c127::t_0fc75f5d5dd985 315,320
   s_518cff0a30c127::t_1e6c4aebbd9985 348,350-351
+  s_518cff0a30c127::t_916ec073dfee80 12,14,74-86,106,122-133,152-160,162-177,180-181,255-260,265-268,283,285,299-300,308-309,312,314,316-319,321-333,347,349,357,359-360
 mod/hooks/register.ts
   s_518cff0a30c127::t_72aca75ed5e6c1 1
-README.md
-  s_518cff0a30c127::t_24b53da11b0be9 101-102,105
-  s_518cff0a30c127::t_02fe839c86c39e 89,92,94
-  s_518cff0a30c127::t_5d58b0ebc221ae 15-25,28-29
-  s_518cff0a30c127::t_b11eec7cbf548d 61-67
-  s_518cff0a30c127::t_e8a39641583947 30
 ---
 {
   "schema_version": "authorship/3.0.0",
-  "git_ai_version": "1.6.15",
+  "git_ai_version": "1.1.23",
   "base_commit_sha": "b5435917a41b4747245eeb932aabf22cde050be3",
   "prompts": {
     "518cff0a30c1274e": {
@@ -29,6 +28,7 @@ README.md
         "model": "claude-opus-5-5"
       },
       "human_author": "Muhammad Naufal Mukhbit <muhammad.mukhbit@gdn-commerce.com>",
+      "messages": [],
       "total_additions": 269,
       "total_deletions": 108,
       "accepted_lines": 0,

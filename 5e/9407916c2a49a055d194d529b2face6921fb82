@@ -1,0 +1,22 @@
+mod/hooks/register.ts
+  s_518cff0a30c127::t_c3fd598a462aa6 12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "5e9407916c2a49a055d194d529b2face6921fb82",
+  "prompts": {
+    "518cff0a30c1274e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c346fe71-3696-425b-b6a6-134627f5aeaa",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Muhammad Naufal Mukhbit <muhammad.mukhbit@gdn-commerce.com>",
+      "total_additions": 1,
+      "total_deletions": 0,
+      "accepted_lines": 0,
+      "overriden_lines": 0
+    }
+  }
+}

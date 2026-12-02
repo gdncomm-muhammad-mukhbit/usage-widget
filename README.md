@@ -15,12 +15,12 @@ weekly usage limits, with when each one resets.
 - On the Dock line it fills the space up to the Dock, keeping the edge away from the Dock fixed.
   When the Dock grows into that space, it shrinks in steps (animated):
 
-  | Width | Shows |
-  |---|---|
-  | 210 and up | Name, bar, percentage, reset time |
-  | 146 to 209 | Name, bar, percentage |
-  | 110 to 145 | Name, bar |
-  | Below 110 | Square icon: outer ring 5-hour, inner ring weekly |
+  | Width | Shows | Looks like |
+  |---|---|---|
+  | 210 and up | Name, bar, percentage, reset time | <img src="docs/step-full.png" alt="Full widget with name, bar, percentage and reset time" width="248"> |
+  | 146 to 209 | Name, bar, percentage | <img src="docs/step-no-time.png" alt="Widget without the reset time" width="188"> |
+  | 110 to 145 | Name, bar | <img src="docs/step-no-percent.png" alt="Widget with only names and bars" width="138"> |
+  | Below 110 | Square icon: outer ring 5-hour, inner ring weekly | <img src="docs/step-icon.png" alt="Square icon with two rings" width="61"> |
 
 - Click a shrunk widget to see the full version. It shrinks back once the pointer leaves.
 - Right-click → **Quit Usage Widget**.
@@ -158,4 +158,18 @@ an optional width, to check each step:
 
 ```bash
 ~/Applications/UsageWidget.app/Contents/MacOS/UsageWidget --snapshot out.png ~/.claude/usage-widget/usage.json 240
+```
+
+To see the real glass widget at a fixed width (no Dock fitting, no dragging), quit the widget and
+run it with `--demo`. The step screenshots above were taken this way, at 240, 180, 130 and 53:
+
+```bash
+~/Applications/UsageWidget.app/Contents/MacOS/UsageWidget --demo 180
+```
+
+`--parse-usage` reads `/usage` output on stdin and prints the JSON the widget would write, to check
+the parser:
+
+```bash
+claude -p /usage < /dev/null | ~/Applications/UsageWidget.app/Contents/MacOS/UsageWidget --parse-usage
 ```

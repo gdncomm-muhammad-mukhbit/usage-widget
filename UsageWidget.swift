@@ -12,6 +12,7 @@ let dockTopGap: CGFloat = 1
 let dockSideGap: CGFloat = 8
 let snapDistance: CGFloat = 40
 let minBar: CGFloat = 40
+let demoWidth = args.count > 2 && args[1] == "--demo" ? Double(args[2]).map { CGFloat($0) } : nil
 
 struct Limit: Decodable {
   let kind: String
@@ -341,7 +342,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     glass.contentView = NSHostingView(rootView: WidgetView(model: model))
     panel.contentView = glass
     expandedOrigin = savedOrigin()
-    resize(to: fittedWidth(), animate: false)
+    resize(to: demoWidth ?? fittedWidth(), animate: false)
     panel.orderFrontRegardless()
     NotificationCenter.default.addObserver(
       forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
@@ -351,6 +352,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         self.resize(to: self.panel.frame.width, animate: false)
       }
     }
+    guard demoWidth == nil else { return }
     panel.onRelease = { [weak self] start in self?.handleRelease(from: start) }
     model.startFetching()
     AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)

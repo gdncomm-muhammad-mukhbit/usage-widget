@@ -152,8 +152,10 @@ Constants at the top of `UsageWidget.swift`:
 | Constant | Default | What it changes |
 |---|---|---|
 | `widgetWidth` | 240 | Standard width (off the Dock line, or without Accessibility) |
-| `dockBottomGap` | 5 | Gap below the widget, and from a screen edge when snapped |
-| `dockTopGap` | 1 | Gap above the widget, inside the Dock's space |
+| `dockBottomGap` | 6 | Gap below the widget |
+| `dockTopGap` | 2 | Gap above the widget, inside the Dock's space |
+| `edgeGap` | 5 | Gap from a screen edge when snapped |
+| `glassTint` | 0.45 | Strength of the dark layer over the glass (0 to 1) |
 | `dockSideGap` | 8 | Gap kept from the Dock's side (about 5pt on screen) |
 | `snapDistance` | 40 | How close to the bottom or an edge it has to be to snap |
 | `minBar` | 40 | Shortest bar before the next item is hidden; sets the step widths |

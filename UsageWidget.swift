@@ -7,11 +7,13 @@ let dataURL = args.count > 3 && args[1] == "--snapshot"
   : FileManager.default.homeDirectoryForCurrentUser
     .appendingPathComponent(".claude/usage-widget/usage.json")
 let widgetWidth: CGFloat = 240
-let dockBottomGap: CGFloat = 5
-let dockTopGap: CGFloat = 1
+let dockBottomGap: CGFloat = 6
+let dockTopGap: CGFloat = 2
+let edgeGap: CGFloat = 5
 let dockSideGap: CGFloat = 8
 let snapDistance: CGFloat = 40
 let minBar: CGFloat = 40
+let glassTint: CGFloat = 0.45
 let tabWidth: CGFloat = 11
 let peekWidth: CGFloat = 18
 let tabOffscreen: CGFloat = 20
@@ -336,6 +338,7 @@ struct WidgetView: View {
         }
       }
       .frame(width: geo.size.width, height: geo.size.height)
+      .background(Color.black.opacity(glassTint))
       .animation(.easeInOut(duration: 0.25), value: layout)
       .animation(.easeInOut(duration: 0.25), value: tab)
     }
@@ -509,9 +512,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     let width = panel.frame.width
     if origin.y < screen.visibleFrame.minY + snapDistance { origin.y = dockBand(screen).y }
     if origin.x < screen.frame.minX + snapDistance {
-      origin.x = screen.frame.minX + dockBottomGap
+      origin.x = screen.frame.minX + edgeGap
     } else if origin.x + width > screen.frame.maxX - snapDistance {
-      origin.x = screen.frame.maxX - dockBottomGap - width
+      origin.x = screen.frame.maxX - edgeGap - width
     }
     panel.setFrameOrigin(origin)
     if let dock = dockBarFrame() { anchorRight = panel.frame.midX > dock.midX }

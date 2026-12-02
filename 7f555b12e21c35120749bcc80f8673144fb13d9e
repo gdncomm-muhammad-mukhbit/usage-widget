@@ -3,17 +3,21 @@ UsageWidget.swift
 ---
 {
   "schema_version": "authorship/3.0.0",
-  "git_ai_version": "1.6.15",
+  "git_ai_version": "1.1.23",
   "base_commit_sha": "7f555b12e21c35120749bcc80f8673144fb13d9e",
-  "prompts": {},
-  "sessions": {
-    "s_518cff0a30c127": {
+  "prompts": {
+    "518cff0a30c1274e": {
       "agent_id": {
         "tool": "claude",
         "id": "c346fe71-3696-425b-b6a6-134627f5aeaa",
         "model": "claude-opus-5-5"
       },
-      "human_author": "Muhammad Naufal Mukhbit <muhammad.mukhbit@gdn-commerce.com>"
+      "human_author": "Muhammad Naufal Mukhbit <muhammad.mukhbit@gdn-commerce.com>",
+      "messages": [],
+      "total_additions": 1,
+      "total_deletions": 0,
+      "accepted_lines": 0,
+      "overriden_lines": 0
     }
   }
 }

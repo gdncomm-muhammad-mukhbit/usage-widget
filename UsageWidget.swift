@@ -12,7 +12,20 @@ let dockTopGap: CGFloat = 1
 let dockSideGap: CGFloat = 8
 let snapDistance: CGFloat = 40
 let minBar: CGFloat = 40
-let demoWidth = args.count > 2 && args[1] == "--demo" ? Double(args[2]).map { CGFloat($0) } : nil
+let tabWidth: CGFloat = 11
+let peekWidth: CGFloat = 18
+let tabOffscreen: CGFloat = 20
+let outGap: CGFloat = 8
+let demoArg = args.count > 2 && args[1] == "--demo" ? args[2] : nil
+let demoWidth = demoArg.flatMap(Double.init).map { CGFloat($0) }
+let demoTab = demoArg.flatMap(Tab.init(rawValue:))
+
+enum Tab: String { case tucked, peek, out }
+
+final class TabState: ObservableObject {
+  @Published var tab: Tab?
+  @Published var onRight = true
+}
 
 struct Limit: Decodable {
   let kind: String
@@ -241,14 +254,62 @@ struct LimitRow: View {
   }
 }
 
+struct TabContent: View {
+  let five: Double
+  let week: Double
+  let peek: Bool
+  let onRight: Bool
+  let height: CGFloat
+
+  var body: some View {
+    HStack(spacing: 0) {
+      if !onRight { Spacer(minLength: 0) }
+      Group {
+        if peek {
+          HStack(spacing: 0) {
+            ForEach([("5", five), ("W", week)], id: \.0) { label, percent in
+              VStack(spacing: 3) {
+                ZStack(alignment: .bottom) {
+                  Capsule().fill(Color.primary.opacity(0.25))
+                  Capsule().fill(usageColor(percent))
+                    .frame(height: (height - 25) * min(percent, 100) / 100)
+                }
+                .frame(width: 3.5, height: height - 25)
+                Text(label).font(.system(size: 6, weight: .heavy)).foregroundStyle(.white)
+                  .fixedSize()
+              }
+              .frame(width: 6.5)
+            }
+          }
+        } else {
+          ZStack(alignment: .bottom) {
+            Capsule().fill(Color.primary.opacity(0.25))
+            Capsule().fill(usageColor(five)).frame(height: (height - 23) * min(five, 100) / 100)
+          }
+          .frame(width: 3, height: height - 23)
+        }
+      }
+      .frame(width: peek ? peekWidth : tabWidth)
+      if onRight { Spacer(minLength: 0) }
+    }
+  }
+}
+
 struct WidgetView: View {
   @ObservedObject var model: Model
+  @ObservedObject var tabState: TabState
 
   var body: some View {
     GeometryReader { geo in
       let layout = fitLayout(geo.size.width)
+      let tab = tabState.tab
       Group {
-        if layout == .icon {
+        if tab == .tucked || tab == .peek {
+          TabContent(five: shownPercent(model.usage?.limit("five_hour"), model.now),
+                     week: shownPercent(model.usage?.limit("seven_day"), model.now),
+                     peek: tab == .peek, onRight: tabState.onRight, height: geo.size.height)
+            .transition(.opacity)
+        } else if layout == .icon {
           ZStack {
             Ring(percent: shownPercent(model.usage?.limit("five_hour"), model.now),
                  diameter: geo.size.height - 14, label: "5")
@@ -275,6 +336,7 @@ struct WidgetView: View {
       }
       .frame(width: geo.size.width, height: geo.size.height)
       .animation(.easeInOut(duration: 0.25), value: layout)
+      .animation(.easeInOut(duration: 0.25), value: tab)
     }
     .contextMenu {
       Button("Quit Usage Widget") { NSApp.terminate(nil) }
@@ -285,9 +347,13 @@ struct WidgetView: View {
 final class Panel: NSPanel {
   override var canBecomeKey: Bool { false }
   var onRelease: ((NSPoint) -> Void)?
+  var onClick: (() -> Void)?
+  var dragEnabled = true
 
   override func sendEvent(_ event: NSEvent) {
-    if event.type == .leftMouseDown {
+    if event.type == .leftMouseDown && !dragEnabled {
+      onClick?()
+    } else if event.type == .leftMouseDown {
       let start = frame.origin
       performDrag(with: event)
       onRelease?(start)
@@ -297,7 +363,47 @@ final class Panel: NSPanel {
   }
 }
 
+final class HoverGlass: NSGlassEffectView {
+  var onHover: ((Bool) -> Void)?
+  private var hoverArea: NSTrackingArea?
+
+  override func updateTrackingAreas() {
+    super.updateTrackingAreas()
+    if let hoverArea { removeTrackingArea(hoverArea) }
+    let area = NSTrackingArea(rect: .zero,
+                              options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect],
+                              owner: self)
+    addTrackingArea(area)
+    hoverArea = area
+  }
+
+  override func mouseEntered(with event: NSEvent) { onHover?(true) }
+  override func mouseExited(with event: NSEvent) { onHover?(false) }
+}
+
 func isMousePressed() -> Bool { NSEvent.pressedMouseButtons & 1 != 0 }
+
+func isFrontWindowFullScreen(on screen: NSScreen) -> Bool {
+  guard let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
+                                                 kCGNullWindowID) as? [[String: Any]] else {
+    return false
+  }
+  let me = ProcessInfo.processInfo.processIdentifier
+  let top = NSScreen.screens.first?.frame.maxY ?? 0
+  let screenRect = CGRect(x: screen.frame.minX, y: top - screen.frame.maxY,
+                          width: screen.frame.width, height: screen.frame.height)
+  for window in windows {
+    guard window[kCGWindowLayer as String] as? Int == 0,
+          window[kCGWindowOwnerPID as String] as? Int32 != me,
+          let bounds = window[kCGWindowBounds as String] as? NSDictionary,
+          let rect = CGRect(dictionaryRepresentation: bounds),
+          rect.width > 100, rect.height > 100, rect.intersects(screenRect) else { continue }
+    return rect.minX == screenRect.minX && rect.width == screenRect.width
+      && rect.maxY == screenRect.maxY
+      && rect.minY <= screenRect.minY + screen.safeAreaInsets.top + 1
+  }
+  return false
+}
 
 func axValue(_ element: AXUIElement, _ attribute: String) -> CFTypeRef? {
   var value: CFTypeRef?
@@ -336,6 +442,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
   var anchorRight = false
   var expandedByClick = false
   var overlapTimer: Timer?
+  let tabState = TabState()
+  let glass = HoverGlass()
+  var leaveWork: DispatchWorkItem?
 
   func applicationDidFinishLaunching(_ notification: Notification) {
     panel = Panel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel],
@@ -348,12 +457,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     panel.hasShadow = true
     panel.isMovableByWindowBackground = true
     panel.delegate = self
-    let glass = NSGlassEffectView()
     glass.cornerRadius = 14
-    glass.contentView = NSHostingView(rootView: WidgetView(model: model))
+    glass.contentView = NSHostingView(rootView: WidgetView(model: model, tabState: tabState))
+    glass.onHover = { [weak self] inside in self?.hover(inside) }
     panel.contentView = glass
     expandedOrigin = savedOrigin()
     resize(to: demoWidth ?? fittedWidth(), animate: false)
+    if let demoTab { setTab(demoTab, animate: false) }
     panel.orderFrontRegardless()
     NotificationCenter.default.addObserver(
       forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
@@ -363,8 +473,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         self.resize(to: self.panel.frame.width, animate: false)
       }
     }
-    guard demoWidth == nil else { return }
+    guard demoArg == nil else { return }
     panel.onRelease = { [weak self] start in self?.handleRelease(from: start) }
+    panel.onClick = { [weak self] in self?.clickTab() }
+    NSWorkspace.shared.notificationCenter.addObserver(
+      forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main
+    ) { [weak self] _ in
+      MainActor.assumeIsolated { self?.checkOverlap() }
+      DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+        MainActor.assumeIsolated { self?.checkOverlap() }
+      }
+    }
     model.startFetching()
     AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
     overlapTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
@@ -398,8 +517,62 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     saveExpandedOrigin()
   }
 
+  func homeScreen() -> NSScreen? {
+    NSScreen.screens.first { $0.frame.contains(expandedOrigin) } ?? NSScreen.main
+  }
+
+  func setTab(_ tab: Tab?, animate: Bool = true) {
+    leaveWork?.cancel()
+    tabState.tab = tab
+    panel.dragEnabled = tab == nil
+    glass.cornerRadius = tab == .tucked || tab == .peek ? 7 : 14
+    guard let tab, let screen = homeScreen() else {
+      return resize(to: fittedWidth(), animate: animate)
+    }
+    let height = dockBand(screen).height
+    let right = tabState.onRight
+    let frame: NSRect
+    switch tab {
+    case .tucked, .peek:
+      let visible = tab == .peek ? peekWidth : tabWidth
+      let x = right ? screen.frame.maxX - visible : screen.frame.minX - tabOffscreen
+      frame = NSRect(x: x, y: expandedOrigin.y, width: visible + tabOffscreen, height: height)
+    case .out:
+      let x = right ? screen.frame.maxX - outGap - widgetWidth : screen.frame.minX + outGap
+      frame = NSRect(x: x, y: expandedOrigin.y, width: widgetWidth, height: height)
+    }
+    move(to: frame, animate: animate)
+  }
+
+  func hover(_ inside: Bool) {
+    leaveWork?.cancel()
+    guard let tab = tabState.tab else { return }
+    if inside {
+      if tab == .tucked { setTab(.peek) }
+      return
+    }
+    let work = DispatchWorkItem { [weak self] in
+      MainActor.assumeIsolated {
+        if self?.tabState.tab != nil { self?.setTab(.tucked) }
+      }
+    }
+    leaveWork = work
+    DispatchQueue.main.asyncAfter(deadline: .now() + (tab == .out ? 1 : 0.2), execute: work)
+  }
+
+  func clickTab() {
+    if tabState.tab == .tucked || tabState.tab == .peek { setTab(.out) }
+  }
+
   func checkOverlap() {
-    guard !isMousePressed() else { return }
+    guard !isMousePressed(), let screen = homeScreen() else { return }
+    let fullScreen = isFrontWindowFullScreen(on: screen)
+    if fullScreen != (tabState.tab != nil) {
+      if fullScreen { tabState.onRight = expandedOrigin.x + widgetWidth / 2 > screen.frame.midX }
+      setTab(fullScreen ? .tucked : nil)
+      return
+    }
+    guard tabState.tab == nil else { return }
     if expandedByClick && !panel.frame.contains(NSEvent.mouseLocation) {
       expandedByClick = false
     }
@@ -422,7 +595,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
   func resize(to width: CGFloat, animate: Bool) {
     let height = dockBand(panel.screen ?? NSScreen.main).height
     let x = anchorRight ? expandedOrigin.x + widgetWidth - width : expandedOrigin.x
-    let frame = NSRect(x: x, y: expandedOrigin.y, width: width, height: height)
+    move(to: NSRect(x: x, y: expandedOrigin.y, width: width, height: height), animate: animate)
+  }
+
+  func move(to frame: NSRect, animate: Bool) {
     guard animate else { return panel.setFrame(frame, display: true) }
     NSAnimationContext.runAnimationGroup { context in
       context.duration = 0.3
@@ -462,7 +638,7 @@ if args.count > 2 && args[1] == "--snapshot" {
   MainActor.assumeIsolated {
     let width = args.count > 4 ? CGFloat(Double(args[4]) ?? Double(widgetWidth)) : widgetWidth
     let renderer = ImageRenderer(
-      content: WidgetView(model: Model())
+      content: WidgetView(model: Model(), tabState: TabState())
         .frame(width: width, height: dockBand(NSScreen.main).height))
     renderer.scale = 2
     if let tiff = renderer.nsImage?.tiffRepresentation,

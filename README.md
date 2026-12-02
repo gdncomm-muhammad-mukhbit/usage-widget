@@ -23,6 +23,16 @@ weekly usage limits, with when each one resets.
   | Below 110 | Square icon: outer ring 5-hour, inner ring weekly | <img src="docs/step-icon.png" alt="Square icon with two rings" width="61"> |
 
 - Click a shrunk widget to see the full version. It shrinks back once the pointer leaves.
+- When an app goes full screen and the Dock hides, the widget tucks into the nearest screen edge
+  as a thin tab:
+
+  | State | Shows | Looks like |
+  |---|---|---|
+  | Tucked | One strip, filled to the 5-hour level | <img src="docs/tab-tucked.png" alt="Thin tab with one strip" width="15"> |
+  | Hover | 5-hour and weekly bars, labeled 5 and W | <img src="docs/tab-peek.png" alt="Wider tab with two labeled bars" width="22"> |
+  | Click | The full widget, until the pointer leaves | |
+
+  It goes back next to the Dock when you leave full screen.
 - Right-click → **Quit Usage Widget**.
 
 Reading the Dock's edges needs the **Accessibility** permission. Without it, the widget stays at
@@ -166,6 +176,8 @@ run it with `--demo`. The step screenshots above were taken this way, at 240, 18
 ```bash
 ~/Applications/UsageWidget.app/Contents/MacOS/UsageWidget --demo 180
 ```
+
+`--demo tucked`, `--demo peek` and `--demo out` show the full-screen tab states the same way.
 
 `--parse-usage` reads `/usage` output on stdin and prints the JSON the widget would write, to check
 the parser:

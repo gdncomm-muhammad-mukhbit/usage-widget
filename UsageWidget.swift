@@ -231,6 +231,7 @@ struct LimitRow: View {
       if layout == .full || layout == .noTime {
         Text(limit == nil ? "–" : "\(Int(percent.rounded()))%")
           .fontWeight(.semibold)
+          .fixedSize()
           .frame(width: 30, alignment: .trailing)
           .transition(.opacity)
       }

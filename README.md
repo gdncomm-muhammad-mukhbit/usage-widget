@@ -35,8 +35,12 @@ There are two parts:
 | **Mod** (`mod/`) | A Claude Code plugin. Writes the limits to `~/.claude/usage-widget/usage.json` when a session starts and whenever a limit moves by a whole point. |
 | **Widget** (`UsageWidget.swift`) | Reads that file every 15 seconds and shows it. |
 
-The numbers only update while a Claude Code session is running, since the mod gets them from the
-session.
+The widget also runs `claude -p /usage` every 5 minutes and writes what it reports to the same
+file. That command asks the server for the account's limits without using the model (no tokens),
+so usage from claude.ai chat shows up too, not only Claude Code. It skips the check while the
+screen is locked, and runs it right away when the Mac wakes or the screen unlocks. It reads the
+command's plain-text output, so a Claude Code update that changes that wording can stop it; the
+widget then keeps the last numbers it had.
 
 ## Layout
 
@@ -55,7 +59,8 @@ Needs:
 - macOS 26 or later (for the Liquid Glass background)
 - the Xcode command line tools: `xcode-select --install`
 - Claude Code signed in with a claude.ai subscription account (tested with a Team plan). The
-  limits come from that account.
+  limits come from that account. The widget looks for `claude` in `~/.local/bin`,
+  `/opt/homebrew/bin` and `/usr/local/bin`.
 - read access to this repository, and a git login for github.com on your Mac (an SSH key, or
   `gh auth login` then `gh auth setup-git`), since the repository is private
 

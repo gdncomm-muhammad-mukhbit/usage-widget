@@ -46,16 +46,100 @@ struct Usage: Decodable {
   func limit(_ kind: String) -> Limit? { rateLimits.first { $0.kind == kind } }
 }
 
+func parseReset(_ text: String, zone: String, now: Date) -> Date? {
+  guard let timeZone = TimeZone(identifier: zone) else { return nil }
+  var calendar = Calendar(identifier: .gregorian)
+  calendar.timeZone = timeZone
+  let f = DateFormatter()
+  f.locale = Locale(identifier: "en_US_POSIX")
+  f.timeZone = timeZone
+  f.defaultDate = calendar.startOfDay(for: now)
+  for format in ["MMM d 'at' h:mma", "MMM d 'at' ha", "h:mma", "ha"] {
+    f.dateFormat = format
+    guard var date = f.date(from: text) else { continue }
+    let hasDay = format.hasPrefix("MMM")
+    while date < (hasDay ? now.addingTimeInterval(-86400) : now) {
+      date = calendar.date(byAdding: hasDay ? .year : .day, value: 1, to: date)!
+    }
+    return date
+  }
+  return nil
+}
+
+func usageFile(fromUsageCommand text: String, now: Date) -> Data? {
+  let labels = [("five_hour", "Current session"), ("seven_day", "Current week \\(all models\\)")]
+  var limits: [[String: Any]] = []
+  for (kind, label) in labels {
+    let pattern = label + ": (\\d+)% used · resets (.+?) \\(([^)]+)\\)"
+    guard let match = try? NSRegularExpression(pattern: pattern)
+            .firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
+          let percent = Range(match.range(at: 1), in: text).flatMap({ Double(text[$0]) }),
+          let resetText = Range(match.range(at: 2), in: text).map({ String(text[$0]) }),
+          let zone = Range(match.range(at: 3), in: text).map({ String(text[$0]) }),
+          let reset = parseReset(resetText, zone: zone, now: now) else { return nil }
+    limits.append(["kind": kind, "percentUsed": percent,
+                   "resetsAt": ISO8601DateFormatter().string(from: reset)])
+  }
+  return try? JSONSerialization.data(
+    withJSONObject: ["updatedAt": now.timeIntervalSince1970 * 1000, "rateLimits": limits],
+    options: [.prettyPrinted])
+}
+
+func fetchUsage(then done: @escaping @Sendable () -> Void) {
+  DispatchQueue.global(qos: .utility).async {
+    let process = Process()
+    process.executableURL = URL(fileURLWithPath: "/bin/sh")
+    process.arguments = ["-c", "PATH=\"$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH\" "
+                         + "claude -p /usage < /dev/null"]
+    process.currentDirectoryURL = FileManager.default.temporaryDirectory
+    let pipe = Pipe()
+    process.standardOutput = pipe
+    process.standardError = FileHandle.nullDevice
+    guard (try? process.run()) != nil else { return }
+    DispatchQueue.global().asyncAfter(deadline: .now() + 60) {
+      if process.isRunning { process.terminate() }
+    }
+    let output = String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+    process.waitUntilExit()
+    guard let data = usageFile(fromUsageCommand: output, now: Date()) else { return }
+    try? FileManager.default.createDirectory(at: dataURL.deletingLastPathComponent(),
+                                             withIntermediateDirectories: true)
+    try? data.write(to: dataURL)
+    done()
+  }
+}
+
 final class Model: ObservableObject {
   @Published var usage = Usage.load()
   @Published var now = Date()
   private var timer: Timer?
+  private var fetchTimer: Timer?
+  private var isLocked = false
 
   init() {
     timer = Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { [weak self] _ in
       self?.usage = Usage.load()
       self?.now = Date()
     }
+  }
+
+  func startFetching() {
+    let fetch = { [weak self] in
+      guard self?.isLocked == false else { return }
+      fetchUsage { DispatchQueue.main.async { self?.usage = Usage.load() } }
+    }
+    fetch()
+    fetchTimer = Timer.scheduledTimer(withTimeInterval: 300, repeats: true) { _ in fetch() }
+    let distributed = DistributedNotificationCenter.default()
+    distributed.addObserver(forName: .init("com.apple.screenIsLocked"), object: nil,
+                            queue: .main) { [weak self] _ in self?.isLocked = true }
+    distributed.addObserver(forName: .init("com.apple.screenIsUnlocked"), object: nil,
+                            queue: .main) { [weak self] _ in
+      self?.isLocked = false
+      fetch()
+    }
+    NSWorkspace.shared.notificationCenter.addObserver(
+      forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { _ in fetch() }
   }
 }
 
@@ -268,6 +352,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
       }
     }
     panel.onRelease = { [weak self] start in self?.handleRelease(from: start) }
+    model.startFetching()
     AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
     overlapTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
       MainActor.assumeIsolated { self?.checkOverlap() }
@@ -350,6 +435,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     UserDefaults.standard.set(expandedOrigin.x, forKey: "originX")
     UserDefaults.standard.set(expandedOrigin.y, forKey: "originY")
   }
+}
+
+if args.count > 1 && args[1] == "--parse-usage" {
+  let text = String(decoding: FileHandle.standardInput.readDataToEndOfFile(), as: UTF8.self)
+  let now = args.count > 2 ? Date(timeIntervalSince1970: Double(args[2])!) : Date()
+  guard let data = usageFile(fromUsageCommand: text, now: now) else { print("no match"); exit(1) }
+  print(String(decoding: data, as: UTF8.self))
+  exit(0)
 }
 
 if args.count > 2 && args[1] == "--snapshot" {

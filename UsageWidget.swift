@@ -172,13 +172,24 @@ func fitLayout(_ width: CGFloat) -> Layout {
 struct Ring: View {
   let percent: Double
   let diameter: CGFloat
+  let label: String
 
   var body: some View {
+    let gap = 15 / (Double.pi * diameter)
+    let start = gap / 2
+    let end = 1 - gap / 2
     ZStack {
-      Circle().stroke(Color.primary.opacity(0.25), lineWidth: 5)
-      Circle().trim(from: 0, to: min(percent, 100) / 100)
-        .stroke(usageColor(percent), style: StrokeStyle(lineWidth: 5, lineCap: .round))
-        .rotationEffect(.degrees(-90))
+      ZStack {
+        Circle().trim(from: start, to: end)
+          .stroke(Color.primary.opacity(0.25), style: StrokeStyle(lineWidth: 5, lineCap: .round))
+        Circle().trim(from: start, to: start + (end - start) * min(percent, 100) / 100)
+          .stroke(usageColor(percent), style: StrokeStyle(lineWidth: 5, lineCap: .round))
+      }
+      .rotationEffect(.degrees(-90))
+      Text(label)
+        .font(.system(size: 8, weight: .heavy))
+        .foregroundStyle(.white)
+        .offset(y: -diameter / 2)
     }
     .frame(width: diameter, height: diameter)
   }
@@ -240,9 +251,9 @@ struct WidgetView: View {
         if layout == .icon {
           ZStack {
             Ring(percent: shownPercent(model.usage?.limit("five_hour"), model.now),
-                 diameter: geo.size.height - 14)
+                 diameter: geo.size.height - 14, label: "5")
             Ring(percent: shownPercent(model.usage?.limit("seven_day"), model.now),
-                 diameter: geo.size.height - 30)
+                 diameter: geo.size.height - 30, label: "W")
           }
           .transition(.opacity)
         } else {

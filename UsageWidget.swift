@@ -21,12 +21,31 @@ let outGap: CGFloat = 8
 let demoArg = args.count > 2 && args[1] == "--demo" ? args[2] : nil
 let demoWidth = demoArg.flatMap(Double.init).map { CGFloat($0) }
 let demoTab = demoArg.flatMap(Tab.init(rawValue:))
+let themeArg = args.firstIndex(of: "--theme")
+  .flatMap { $0 + 1 < args.count ? Theme(rawValue: args[$0 + 1]) : nil }
 
 enum Tab: String { case tucked, peek, out }
+
+enum Theme: String, CaseIterable {
+  case glass, darkGlass, pearl, frosted
+
+  var name: String {
+    switch self {
+    case .glass: "Glass"
+    case .darkGlass: "Dark Glass"
+    case .pearl: "Pearl"
+    case .frosted: "Frosted"
+    }
+  }
+
+  var isLight: Bool { self == .pearl || self == .frosted }
+}
 
 final class TabState: ObservableObject {
   @Published var tab: Tab?
   @Published var onRight = true
+  @Published var theme = themeArg
+    ?? Theme(rawValue: UserDefaults.standard.string(forKey: "theme") ?? "") ?? .glass
 }
 
 struct Limit: Decodable {
@@ -171,6 +190,10 @@ func usageColor(_ percent: Double) -> Color {
   percent < 50 ? .green : percent <= 80 ? .orange : .red
 }
 
+func trackColor(_ scheme: ColorScheme) -> Color {
+  Color.primary.opacity(scheme == .light ? 0.13 : 0.25)
+}
+
 enum Layout { case icon, noPercent, noTime, full }
 
 let barOnlyWidth: CGFloat = 20 + 44 + 6 + minBar
@@ -188,6 +211,7 @@ struct Ring: View {
   let percent: Double
   let diameter: CGFloat
   let label: String
+  @Environment(\.colorScheme) private var scheme
 
   var body: some View {
     let gap = 15 / (Double.pi * diameter)
@@ -196,14 +220,14 @@ struct Ring: View {
     ZStack {
       ZStack {
         Circle().trim(from: start, to: end)
-          .stroke(Color.primary.opacity(0.25), style: StrokeStyle(lineWidth: 5, lineCap: .round))
+          .stroke(trackColor(scheme), style: StrokeStyle(lineWidth: 5, lineCap: .round))
         Circle().trim(from: start, to: start + (end - start) * min(percent, 100) / 100)
           .stroke(usageColor(percent), style: StrokeStyle(lineWidth: 5, lineCap: .round))
       }
       .rotationEffect(.degrees(-90))
       Text(label)
         .font(.system(size: 8, weight: .heavy))
-        .foregroundStyle(.white)
+        .foregroundStyle(Color.primary)
         .offset(y: -diameter / 2)
     }
     .frame(width: diameter, height: diameter)
@@ -215,6 +239,7 @@ struct LimitRow: View {
   let limit: Limit?
   let now: Date
   let layout: Layout
+  @Environment(\.colorScheme) private var scheme
 
   var body: some View {
     let percent = shownPercent(limit, now)
@@ -224,7 +249,7 @@ struct LimitRow: View {
         .frame(width: 44, alignment: .leading)
       GeometryReader { geo in
         ZStack(alignment: .leading) {
-          Capsule().fill(Color.primary.opacity(0.25))
+          Capsule().fill(trackColor(scheme))
           Capsule().fill(usageColor(percent))
             .frame(width: geo.size.width * min(percent, 100) / 100)
         }
@@ -239,7 +264,7 @@ struct LimitRow: View {
       }
       if layout == .full {
         Text(resetText(isReset(limit, now)))
-          .foregroundStyle(Color.primary.opacity(0.8))
+          .foregroundStyle(Color.primary.opacity(scheme == .light ? 0.5 : 0.8))
           .frame(width: 58, alignment: .trailing)
           .transition(.opacity)
       }
@@ -263,6 +288,7 @@ struct TabContent: View {
   let peek: Bool
   let onRight: Bool
   let height: CGFloat
+  @Environment(\.colorScheme) private var scheme
 
   var body: some View {
     HStack(spacing: 0) {
@@ -273,12 +299,12 @@ struct TabContent: View {
             ForEach([("5", five), ("W", week)], id: \.0) { label, percent in
               VStack(spacing: 3) {
                 ZStack(alignment: .bottom) {
-                  Capsule().fill(Color.primary.opacity(0.25))
+                  Capsule().fill(trackColor(scheme))
                   Capsule().fill(usageColor(percent))
                     .frame(height: (height - 25) * min(percent, 100) / 100)
                 }
                 .frame(width: 3.5, height: height - 25)
-                Text(label).font(.system(size: 6, weight: .heavy)).foregroundStyle(.white)
+                Text(label).font(.system(size: 6, weight: .heavy)).foregroundStyle(Color.primary)
                   .fixedSize()
               }
               .frame(width: 6.5)
@@ -286,7 +312,7 @@ struct TabContent: View {
           }
         } else {
           ZStack(alignment: .bottom) {
-            Capsule().fill(Color.primary.opacity(0.25))
+            Capsule().fill(trackColor(scheme))
             Capsule().fill(usageColor(five)).frame(height: (height - 23) * min(five, 100) / 100)
           }
           .frame(width: 3, height: height - 23)
@@ -338,12 +364,46 @@ struct WidgetView: View {
         }
       }
       .frame(width: geo.size.width, height: geo.size.height)
-      .background(Color.black.opacity(glassTint))
+      .background(ThemeBackground(theme: tabState.theme,
+                                  radius: tab == .tucked || tab == .peek ? 7 : 14))
       .animation(.easeInOut(duration: 0.25), value: layout)
       .animation(.easeInOut(duration: 0.25), value: tab)
+      .animation(.easeInOut(duration: 0.25), value: tabState.theme)
     }
-    .contextMenu {
-      Button("Quit Usage Widget") { NSApp.terminate(nil) }
+    .environment(\.colorScheme, tabState.theme.isLight ? .light : .dark)
+  }
+}
+
+struct ThemeBackground: View {
+  let theme: Theme
+  let radius: CGFloat
+
+  var body: some View {
+    let shape = RoundedRectangle(cornerRadius: radius)
+    switch theme {
+    case .glass:
+      Color.clear
+    case .darkGlass:
+      Color.black.opacity(glassTint)
+    case .pearl:
+      shape
+        .fill(LinearGradient(colors: [Color(white: 0.97), Color(white: 0.88), Color(white: 0.93)],
+                             startPoint: .top, endPoint: .bottom))
+        .overlay(shape.fill(LinearGradient(stops: [
+          .init(color: .white.opacity(0), location: 0.25),
+          .init(color: .white.opacity(0.55), location: 0.45),
+          .init(color: .white.opacity(0), location: 0.65),
+        ], startPoint: .topLeading, endPoint: .bottomTrailing)))
+        .overlay(shape.strokeBorder(LinearGradient(colors: [.white, Color(white: 0.7)],
+                                                   startPoint: .top, endPoint: .bottom),
+                                    lineWidth: 0.75))
+    case .frosted:
+      shape
+        .fill(Color.white.opacity(0.78))
+        .overlay(shape.fill(LinearGradient(
+          colors: [.white.opacity(0.5), .clear, Color(white: 0.8).opacity(0.4)],
+          startPoint: .top, endPoint: .bottom)))
+        .overlay(shape.strokeBorder(Color.white, lineWidth: 0.75))
     }
   }
 }
@@ -352,10 +412,13 @@ final class Panel: NSPanel {
   override var canBecomeKey: Bool { false }
   var onRelease: ((NSPoint) -> Void)?
   var onClick: (() -> Void)?
+  var onRightClick: (() -> Void)?
   var dragEnabled = true
 
   override func sendEvent(_ event: NSEvent) {
-    if event.type == .leftMouseDown && !dragEnabled {
+    if event.type == .rightMouseDown {
+      onRightClick?()
+    } else if event.type == .leftMouseDown && !dragEnabled {
       onClick?()
     } else if event.type == .leftMouseDown {
       let start = frame.origin
@@ -435,7 +498,14 @@ func dockBarFrame() -> NSRect? {
 
 func dockBand(_ screen: NSScreen?) -> (y: CGFloat, height: CGFloat) {
   guard let screen else { return (0, 53) }
-  let strip = screen.visibleFrame.minY - screen.frame.minY
+  var strip = screen.visibleFrame.minY - screen.frame.minY
+  let defaults = UserDefaults.standard
+  if strip > dockBottomGap + dockTopGap + 20 {
+    if defaults.double(forKey: "dockStrip") != strip { defaults.set(strip, forKey: "dockStrip") }
+  } else {
+    // No Dock on this screen (it moved to another display): keep the last Dock height.
+    strip = defaults.object(forKey: "dockStrip") != nil ? defaults.double(forKey: "dockStrip") : 59
+  }
   return (screen.frame.minY + dockBottomGap, max(strip - dockBottomGap - dockTopGap, 36))
 }
 
@@ -465,6 +535,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     glass.contentView = NSHostingView(rootView: WidgetView(model: model, tabState: tabState))
     glass.onHover = { [weak self] inside in self?.hover(inside) }
     panel.contentView = glass
+    applyThemeAppearance()
     expandedOrigin = savedOrigin()
     resize(to: demoWidth ?? fittedWidth(), animate: false)
     if let demoTab { setTab(demoTab, animate: false) }
@@ -477,6 +548,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         self.resize(to: self.panel.frame.width, animate: false)
       }
     }
+    panel.onRightClick = { [weak self] in self?.showMenu() }
     guard demoArg == nil else { return }
     panel.onRelease = { [weak self] start in self?.handleRelease(from: start) }
     panel.onClick = { [weak self] in self?.clickTab() }
@@ -519,6 +591,43 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     panel.setFrameOrigin(origin)
     if let dock = dockBarFrame() { anchorRight = panel.frame.midX > dock.midX }
     saveExpandedOrigin()
+  }
+
+  func showMenu() {
+    let themes = NSMenu()
+    for theme in Theme.allCases {
+      let item = NSMenuItem(title: theme.name, action: #selector(pickTheme(_:)), keyEquivalent: "")
+      item.target = self
+      item.representedObject = theme.rawValue
+      item.state = theme == tabState.theme ? .on : .off
+      themes.addItem(item)
+    }
+    let themeItem = NSMenuItem(title: "Theme", action: nil, keyEquivalent: "")
+    themeItem.submenu = themes
+    let quit = NSMenuItem(title: "Quit Usage Widget",
+                          action: #selector(NSApplication.terminate(_:)), keyEquivalent: "")
+    quit.target = NSApp
+    let menu = NSMenu()
+    menu.addItem(themeItem)
+    menu.addItem(.separator())
+    menu.addItem(quit)
+    menu.appearance = NSApp.effectiveAppearance
+    // Asked to open at the widget's top edge. There's no room below that point (only the Dock's
+    // strip), so macOS flips the menu up and its bottom edge lands just above the widget.
+    menu.popUp(positioning: nil, at: NSPoint(x: 0, y: glass.bounds.height + 4), in: glass)
+  }
+
+  @objc func pickTheme(_ item: NSMenuItem) {
+    guard let raw = item.representedObject as? String, let theme = Theme(rawValue: raw) else {
+      return
+    }
+    tabState.theme = theme
+    UserDefaults.standard.set(raw, forKey: "theme")
+    applyThemeAppearance()
+  }
+
+  func applyThemeAppearance() {
+    glass.appearance = NSAppearance(named: tabState.theme.isLight ? .aqua : .darkAqua)
   }
 
   func homeScreen() -> NSScreen? {
@@ -585,9 +694,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
   }
 
   func fittedWidth() -> CGFloat {
-    let height = dockBand(panel.screen ?? NSScreen.main).height
+    let screen = panel.screen ?? NSScreen.main
+    let height = dockBand(screen).height
     let full = NSRect(origin: expandedOrigin, size: NSSize(width: widgetWidth, height: height))
-    guard let dock = dockBarFrame(), full.minY < dock.maxY else { return widgetWidth }
+    guard let dock = dockBarFrame(), screen?.frame.intersects(dock) == true,
+          full.minY < dock.maxY else { return widgetWidth }
     anchorRight = full.midX > dock.midX
     let room = anchorRight
       ? full.maxX - dock.maxX - dockSideGap

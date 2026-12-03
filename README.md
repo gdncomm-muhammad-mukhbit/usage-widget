@@ -4,7 +4,7 @@ A small always-on-top widget that sits next to the macOS Dock and shows the Clau
 weekly usage limits, with when each one resets.
 
 <p>
-  <img src="docs/widget.png" alt="Usage widget next to the Dock showing the 5-hour and weekly limits" width="380">
+  <img src="docs/widget.png" alt="Usage widget next to the Dock showing the 5-hour and weekly limits" width="427">
 </p>
 
 - Liquid Glass background (`NSGlassEffectView`, macOS 26 or later).
@@ -20,7 +20,7 @@ weekly usage limits, with when each one resets.
   | 210 and up | Name, bar, percentage, reset time | <img src="docs/step-full.png" alt="Full widget with name, bar, percentage and reset time" width="248"> |
   | 146 to 209 | Name, bar, percentage | <img src="docs/step-no-time.png" alt="Widget without the reset time" width="188"> |
   | 110 to 145 | Name, bar | <img src="docs/step-no-percent.png" alt="Widget with only names and bars" width="138"> |
-  | Below 110 | Square icon: outer ring 5-hour, inner ring weekly | <img src="docs/step-icon.png" alt="Square icon with two rings" width="61"> |
+  | Below 110 | Square icon: outer ring 5-hour, inner ring weekly | <img src="docs/step-icon.png" alt="Square icon with two rings" width="59"> |
 
 - Click a shrunk widget to see the full version. It shrinks back once the pointer leaves.
 - When an app goes full screen and the Dock hides, the widget tucks into the nearest screen edge
@@ -33,7 +33,18 @@ weekly usage limits, with when each one resets.
   | Click | The full widget, until the pointer leaves | |
 
   It goes back next to the Dock when you leave full screen.
-- Right-click → **Quit Usage Widget**.
+- Right-click → **Theme** to pick a look. The choice is kept after a restart:
+
+  | Theme | Looks like |
+  |---|---|
+  | Glass (default) | <img src="docs/theme-glass.png" alt="Widget on plain Liquid Glass" width="248"> |
+  | Dark Glass | <img src="docs/theme-darkGlass.png" alt="Widget on darkened Liquid Glass" width="248"> |
+  | Pearl | <img src="docs/theme-pearl.png" alt="Widget on a satin white surface with dark text" width="248"> |
+  | Frosted | <img src="docs/theme-frosted.png" alt="Widget on frosted white glass with dark text" width="248"> |
+
+- Right-click → **Quit Usage Widget** to quit.
+- If the Dock moves to another display, the widget stays where it is at its standard size, and
+  fills up to the Dock again when the Dock comes back.
 
 Reading the Dock's edges needs the **Accessibility** permission. Without it, the widget stays at
 its standard 240pt width.
@@ -155,7 +166,7 @@ Constants at the top of `UsageWidget.swift`:
 | `dockBottomGap` | 6 | Gap below the widget |
 | `dockTopGap` | 2 | Gap above the widget, inside the Dock's space |
 | `edgeGap` | 5 | Gap from a screen edge when snapped |
-| `glassTint` | 0.45 | Strength of the dark layer over the glass (0 to 1) |
+| `glassTint` | 0.45 | Strength of the dark layer in the Dark Glass theme (0 to 1) |
 | `dockSideGap` | 8 | Gap kept from the Dock's side (about 5pt on screen) |
 | `snapDistance` | 40 | How close to the bottom or an edge it has to be to snap |
 | `minBar` | 40 | Shortest bar before the next item is hidden; sets the step widths |
@@ -173,13 +184,20 @@ an optional width, to check each step:
 ```
 
 To see the real glass widget at a fixed width (no Dock fitting, no dragging), quit the widget and
-run it with `--demo`. The step screenshots above were taken this way, at 240, 180, 130 and 53:
+run it with `--demo`. The step screenshots above were taken this way, at 240, 180, 130 and 51:
 
 ```bash
 ~/Applications/UsageWidget.app/Contents/MacOS/UsageWidget --demo 180
 ```
 
 `--demo tucked`, `--demo peek` and `--demo out` show the full-screen tab states the same way.
+
+Add `--theme glass`, `darkGlass`, `pearl` or `frosted` to `--demo` or `--snapshot` to show a theme
+without changing the saved one:
+
+```bash
+~/Applications/UsageWidget.app/Contents/MacOS/UsageWidget --demo 240 --theme pearl
+```
 
 `--parse-usage` reads `/usage` output on stdin and prints the JSON the widget would write, to check
 the parser:

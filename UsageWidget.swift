@@ -459,17 +459,24 @@ func isFrontWindowFullScreen(on screen: NSScreen) -> Bool {
   let top = NSScreen.screens.first?.frame.maxY ?? 0
   let screenRect = CGRect(x: screen.frame.minX, y: top - screen.frame.maxY,
                           width: screen.frame.width, height: screen.frame.height)
+  var frontPID: Int32?
+  var covered = CGRect.null
   for window in windows {
     guard window[kCGWindowLayer as String] as? Int == 0,
-          window[kCGWindowOwnerPID as String] as? Int32 != me,
+          let pid = window[kCGWindowOwnerPID as String] as? Int32, pid != me,
           let bounds = window[kCGWindowBounds as String] as? NSDictionary,
           let rect = CGRect(dictionaryRepresentation: bounds),
-          rect.width > 100, rect.height > 100, rect.intersects(screenRect) else { continue }
-    return rect.minX == screenRect.minX && rect.width == screenRect.width
-      && rect.maxY == screenRect.maxY
-      && rect.minY <= screenRect.minY + screen.safeAreaInsets.top + 1
+          rect.intersects(screenRect) else { continue }
+    if frontPID == nil {
+      guard rect.width > 100, rect.height > 100 else { continue }
+      frontPID = pid
+    }
+    if pid == frontPID && rect.minX == screenRect.minX && rect.width == screenRect.width {
+      covered = covered.union(rect)
+    }
   }
-  return false
+  return !covered.isNull && covered.maxY == screenRect.maxY
+    && covered.minY <= screenRect.minY + screen.safeAreaInsets.top + 1
 }
 
 func axValue(_ element: AXUIElement, _ attribute: String) -> CFTypeRef? {

@@ -105,7 +105,7 @@ func usageFile(fromUsageCommand text: String, now: Date) -> Data? {
   let labels = [("five_hour", "Current session"), ("seven_day", "Current week \\(all models\\)")]
   var limits: [[String: Any]] = []
   for (kind, label) in labels {
-    let pattern = label + ": (\\d+)% used · resets (.+?) \\(([^)]+)\\)"
+    let pattern = label + ": (\\d+)% used[^\\n]*?· resets (.+?) \\(([^)]+)\\)"
     guard let match = try? NSRegularExpression(pattern: pattern)
             .firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
           let percent = Range(match.range(at: 1), in: text).flatMap({ Double(text[$0]) }),
